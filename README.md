@@ -21,7 +21,7 @@ Unzip the source, open a terminal in the folder containing `liquidify.py`, and r
 
 ## Bring your own writing
 
-- Choose **New essay**. Paste your text, drop in a UTF-8 `.txt` file up to 15 MB, or use **Dictate**. For Word, Google Docs or PDF, copy and paste the text. Blank lines separate paragraphs. Without blank lines, each line becomes a paragraph.
+- Choose **New essay**. Paste your text, drop in a UTF-8 `.txt` file up to 15 MB, or use **Dictate**. For Word, Google Docs or PDF, copy and paste the text. Each nonempty line becomes a paragraph, even when single and double breaks are mixed. If a paste loses its formatting, blocks over 450 words are split into shorter sections by default. Uncheck the option to preserve long paragraphs. Check the count before starting. Existing essays stay unchanged.
 - Select **Start rewriting**. Use **Complete & next** to advance or **Complete & copy** to put a section on the clipboard. Add a Google Doc link in **Tools** to open it when copying, then paste the text yourself.
 - Check **Stats** for progress. When finished, select **Copy full essay**.
 - Back up each essay with **Tools → Download progress**. To restore a copy, select **Import progress** from the welcome screen or **New essay** dialog.

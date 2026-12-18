@@ -466,6 +466,7 @@ button:is(:hover,:focus-visible) .voiceBars i{animation:listen .68s var(--delay)
 <input hidden type="file" id="file" accept=".txt">
 <section><div class="row"><label for="paste">Essay text</label><button data-dictate="paste" aria-haspopup="dialog"><span aria-hidden="true" class="voiceBars"><i style="--h:7px;--delay:-0ms"></i><i style="--h:15px;--delay:-115ms"></i><i style="--h:23px;--delay:-230ms"></i><i style="--h:12px;--delay:-345ms"></i><i style="--h:18px;--delay:-460ms"></i><i style="--h:8px;--delay:-575ms"></i></span>Dictate</button></div>
 <textarea id="paste" placeholder="Paste a paragraph or an entire essay…"></textarea></section></div>
+<label id="longOption" hidden><input type="checkbox" id="splitLong" checked> Split blocks over 450 words into shorter sections</label>
 <output id="notice" aria-live="polite"></output>
 <footer><button id="restore">Import progress</button><span id="count"></span><button id="begin" disabled>Start rewriting</button></footer>
 <input id="backup" type="file" accept=".json" hidden></dialog></div>
@@ -536,15 +537,45 @@ $('newEssay').onclick=()=>$('create').showModal();
 $('openTools').onclick=()=>$('tools').showModal();
 
 let filename='';
+function splitEssay(text, shorten){
+  const parts=[];
+  let hasLong=false;
+  for(const line of text.split(/[\r\n\v\f\u0085\u2028\u2029]+/)){
+    const block=line.trim();
+    if(!block)continue;
+    let remaining=block.match(/\S+/g).length;
+    if(remaining<=450){parts.push(block);continue}
+    hasLong=true;
+    if(!shorten){parts.push(block);continue}
+    // Preserve the original text between boundaries, preferring sentence endings.
+    let start=0, count=0;
+    for(const token of block.matchAll(/\S+/g)){
+      count++;
+      const end=token.index+token[0].length;
+      if(remaining-count<45)break;
+      if(count>=220 || (count>=120 && /[.!?…]["'”’»)\]]*$/u.test(token[0]))){
+        parts.push(block.slice(start,end).trim());
+        start=end;
+        remaining-=count;
+        count=0;
+      }
+    }
+    parts.push(block.slice(start).trim());
+  }
+  return {parts,hasLong};
+}
 function splitText(){
-  const text=paste.value.trim().replace(/\r\n?/g,'\n');
-  return text.split(/\n\s*\n/.test(text)?/\n\s*\n/:/\n/).map(p=>p.trim()).filter(Boolean);
+  return splitEssay(paste.value,$('splitLong').checked).parts;
 }
 function preview(){
-  const size=splitText().length;
+  const {parts,hasLong}=splitEssay(paste.value,$('splitLong').checked);
+  const size=parts.length;
+  $('longOption').hidden=!hasLong;
   $('begin').disabled=!size;
-  $('count').textContent=size?size+' paragraph'+(size===1?'':'s'):'';
+  const unit=hasLong && $('splitLong').checked?'section':'paragraph';
+  $('count').textContent=size?size+' '+unit+(size===1?'':'s'):'';
 }
+$('splitLong').onchange=preview;
 paste.oninput=()=>{
   if(!paste.value.trim())filename='';
   preview();
@@ -609,6 +640,7 @@ function library(){
   $('home').hidden=false;
   $('workspace').hidden=$('library').hidden=true;
   $('history').replaceChildren();
+  $('splitLong').checked=true;
   paste.value=filename=$('notice').textContent=$('name').value='';
   preview();
   const ids=[];

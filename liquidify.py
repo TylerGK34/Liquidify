@@ -221,7 +221,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(400)
             offset = int(start)
             lock = PREVIEW_BUSY
-        if not lock.acquire(timeout=1 if pcm else 0):
+        # A previous recording can still be decoding after its browser tab closes.
+        # Let final recordings wait for the decoder. Stale previews can be skipped.
+        wait = 300 if self.path == '/transcribe' else 1
+        if not lock.acquire(timeout=wait):
             return self.reply(409, {'error': 'Whisper is busy. Retry in a moment.'})
         try:
             self.connection.settimeout(30)

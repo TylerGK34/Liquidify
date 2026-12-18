@@ -1,0 +1,14 @@
+# Run Liquidify on this computer
+
+When the user asks to download or run Liquidify, use the supplied ZIP or checkout. A ZIP already contains the code. No GitHub login is needed for an extracted copy. If given only the repository URL, download https://github.com/TylerGK34/Liquidify/releases/latest/download/Liquidify-Complete-Mac.zip (638 MB) on compatible Macs, or https://github.com/TylerGK34/Liquidify/archive/refs/heads/main.zip for source. Skip downloads when the files are already available. Keep drafts, voice data and the server on the user's computer.
+
+1. Use local computer access. If this chat only has a remote sandbox, explain that it cannot open localhost on the user's computer. Give the user the launch steps below. Do not start a remote server or tunnel.
+2. Extract the entire archive to a writable folder, preserving Liquidify.app. Find the folder containing this file. Check http://127.0.0.1:8767/health before starting. If it already reports liquidify true, reuse it. Never terminate an unrelated process.
+3. On Apple silicon with macOS 14+ and Google Chrome, prefer the bundled Liquidify.app if present. From this folder run `open "./Liquidify.app"`. This includes offline English dictation. Skip Python setup. If macOS blocks this ad hoc signed app, leave security settings intact and use the source option below.
+4. For a source ZIP, checkout or fallback, work in the directory containing liquidify.py (Source in the full ZIP). Use Python 3.9+ and Google Chrome. Check for python3, ffmpeg and whisper-cli. If the full app is present, run this in the same shell before setup and launch to reuse the models:
+
+       export LIQUIDIFY_MODEL_DIR="$PWD/../Liquidify.app/Contents/Resources"
+
+   To enable dictation run `python3 setup.py`. Explain missing downloads first and obtain any needed permission. Setup can install ffmpeg and whisper.cpp with existing Homebrew on Mac and downloads about 636 MB of models if absent. Without Homebrew, use installed ffmpeg and whisper-cli on PATH. If setup is declined or fails, continue in writing mode. Start `python3 liquidify.py` in a persistent local terminal. Leave it running. Do not use a generic static server or open the HTML directly.
+5. Verify http://127.0.0.1:8767/health reports liquidify true and check dictation separately. Verify http://127.0.0.1:8767/ loads in Google Chrome. Use this exact address. Tell the user which features work. If dictation is enabled, choose New essay, then Dictate and allow microphone access. Stop to insert. Let the user test their own microphone. Optional speaker matching needs separate models and enrollment documented in README.md.
+6. Quit the Mac app from the Dock or stop the Python process with Control+C when finished. Keep using the same Chrome profile. Download progress backups before clearing browser data.

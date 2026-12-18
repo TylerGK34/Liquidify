@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en" class="Tide"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquidify</title>
+<meta name="application-name" content="Liquidify">
+<meta name="version" content="1.0.0">
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  color:#eef4ff;
+  --muted:#b1c8dd;
+  --line:1px solid #bbdefc30;
+  --panel:#17273c;
+  --accent:#94d9ff;
+  --ice:var(--accent);
+  --gap:clamp(10px,1.8vh,20px);
+}
+[hidden],output:empty,#history:empty{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;isolation:isolate}
+header,.row,nav,footer,header b{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:0 4%;height:clamp(54px,8vh,74px);flex:none;border-bottom:var(--line)}
+
+.mark{width:22px;height:28px}
+h1,h2{margin:0;font-weight:620;letter-spacing:-.035em}
+h1{font-size:clamp(26px,4vw,34px)}
+h2,.title h1{font-size:clamp(19px,2.8vh,25px)}
+span,output,#sharedPhrases{font-size:13px;color:var(--muted)}
+button,a,input,select{
+  font:550 14px system-ui;
+  background:transparent;
+  color:#dce8fa;
+  border:var(--line);
+  border-radius:24px;
+  padding:0 17px;
+  min-height:40px;
+  cursor:pointer;
+}
+a{display:inline-flex;align-items:center;text-decoration:none}
+button:enabled:hover,a:hover,select:hover{background:#1a293e}
+:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:2px solid #73d2ff;outline-offset:2px}
+#begin,#done{border-color:transparent;padding:0 22px}
+:is(#begin,#done):hover:enabled{background:#2a70e6}
+#home,main{margin:0 auto;width:min(92%,1240px);min-height:0;display:flex;flex-direction:column;gap:var(--gap)}
+body:has(#home:not([hidden])) header{
+  background:linear-gradient(#ffffff05,#ffffff01),#12203380;
+  backdrop-filter:blur(16px);
+  border-color:#ffffff12;
+}
+
+#newEssay,#openEssay{
+  backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px #ffffff21;
+  border:1px solid #ffffff26;
+}
+#newEssay{color:#d7e7fc;background:#a3caff0d}
+#newEssay:hover{background:#a3caff1c}
+#openEssay{background:linear-gradient(#2671dedb,#1757bfe8),#102348}
+#openEssay:hover{background:#2366cd}
+.feature{
+  isolation:isolate;position:relative;overflow:hidden;flex:none;
+  border:1px solid #263950;border-radius:20px;
+  padding:clamp(22px,4vw,36px);
+  background:linear-gradient(105deg,#111e30 40%,#122842);
+}
+.feature span{color:#b2c3db}
+.feature strong{
+  display:block;font-size:clamp(21px,3vw,27px);max-width:65%;
+  font-weight:590;line-height:1.24;letter-spacing:-.025em;
+  margin:8px 0 26px;text-wrap:balance;
+}
+
+#openEssay:after{content:"";position:absolute;inset:0}
+
+#history button,#restore,dialog form button{border:none;color:var(--muted);font-size:13px;padding:0 10px}
+#history{overflow:auto}
+
+#history button:first-child{flex:1;min-width:0;text-align:left;color:#e5eeff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+dialog{width:min(92vw,540px);background:var(--panel);padding:24px;border:var(--line);border-radius:20px;color:inherit;box-shadow:0 24px 80px #0007}
+dialog::backdrop{background:#02060bc9}
+dialog[open],.entry,.entry section,.tools{display:flex;flex-direction:column;gap:16px}
+dialog form{margin:0}
+#upload{padding:16px;border:1px dashed #405977;border-radius:12px;color:#8acfff}
+#upload span{display:block;margin-top:4px;font-weight:400}
+#paste,#destination{background:#0a121f;border:var(--line);padding:12px;border-radius:12px;cursor:text}
+#paste{flex:none;height:clamp(110px,26dvh,240px)}
+#destination{width:100%;font-weight:400}
+#notice{color:#ffbdad}
+.tools a{justify-content:center}
+main{flex:1;padding:var(--gap) 0}
+.title h1{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#saved,#progress{white-space:nowrap}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:var(--line);padding-bottom:var(--gap);font-variant-numeric:tabular-nums}
+#metrics section{min-width:0;padding-left:2vw;border-left:var(--line)}
+#metrics section:first-child{padding:0;border:0}
+#metrics div{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:4px}
+#metrics strong{font-size:20px;color:#edf5ff;font-weight:550}
+#metrics em{font-style:normal;font-size:13px;color:#82caff}
+#metrics em:before{content:"("}
+#metrics em:after{content:")"}
+label,#metrics b{font-size:14px;font-weight:550;color:#c1cee3}
+#track{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin;position:relative}
+#track button{flex:1;min-width:24px;border:none;padding:0 2px;outline-offset:-2px}
+#track button:before{content:"";display:block;height:5px;border-radius:6px;background:#2b394f}
+#track .sent:before{background:#438fff}
+#track .active:before,#track button:hover:before{height:9px;background:#82deff}
+article{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:0;gap:var(--gap)}
+article section{display:flex;flex-direction:column;gap:14px;border:var(--line);border-radius:16px;min-height:0;min-width:0;padding:clamp(14px,2vw,26px);background:var(--panel)}
+article section:focus-within{border-color:#539ffc}
+textarea{flex:1;min-height:0;resize:none;background:none;border:none;color:#eef6ff;font:clamp(16px,2vh,19px)/1.62 system-ui;padding:0;scrollbar-color:#396390 transparent}
+article textarea:focus{outline:none}
+
+::placeholder{color:#94a6bf}
+#sharedPhrases,#msg{margin:0;max-height:2.8em;overflow:auto;overflow-wrap:anywhere}
+#sharedPhrases:empty{display:none}
+@media(max-width:760px){
+
+  button,a,select,#track button{min-height:44px;font-size:13px;padding-inline:12px}
+  #track button{min-width:44px;padding:0 2px}
+  #begin,#openEssay,#done{padding-inline:14px}
+  .row,footer,nav{gap:6px}
+  .feature strong{max-width:95%;margin:7px 0 24px}
+
+  #home{gap:16px}
+  #home .feature{padding:20px}
+
+  #home{padding-top:32px}
+  dialog{padding:16px}
+  dialog footer{flex-wrap:wrap}
+  input,select{font-size:16px}
+  #saved{font-size:11px;white-space:normal;max-width:28vw}
+  #metrics div{gap:3px;font-size:12px}
+  #metrics b,#metrics span,#metrics em{font-size:12px}
+  #metrics strong{font-size:16px}
+  #metrics small{display:none}
+
+  footer .row{gap:2px}
+  #prev,#next{padding-inline:8px}
+  nav{flex-wrap:wrap}
+  #track{order:3;flex-basis:100%}
+  article{grid-template-columns:1fr;grid-template-rows:1fr 1.25fr}
+  article section{padding:10px 14px;gap:6px}
+  textarea{line-height:1.42}
+  main{padding-bottom:max(9px,env(safe-area-inset-bottom))}
+}
+@media(max-height:670px){
+
+  header{height:48px}
+  #home{padding-top:16px;gap:12px}
+  #history:not(:empty){min-height:60px}
+  article{min-height:170px}
+}
+
+[data-dictate]{display:inline-flex;align-items:center;gap:6px;padding:0 12px;min-height:36px;color:#86ceff;background:#2379de18;border-color:#3673ac80;font-size:13px}
+#voiceAction{background:#2165d7;color:white}
+#transcript{flex:none;height:26dvh;border:var(--line);border-radius:12px;padding:12px;background:#091421}
+
+#voiceStatus{font-variant-numeric:tabular-nums}
+@media(max-width:760px){[data-dictate]{min-height:44px}#words{display:none}}
+
+body:has(#home:not([hidden])) header,header{background:transparent;border:0;padding:0 max(5%,(100% - 1080px)/2);height:72px}
+
+button,a,select,input{border-radius:11px;transition:background .2s,transform .2s,box-shadow .2s}
+button:enabled:active{transform:scale(.97)}
+#help{font-size:19px;padding:0 11px;color:#bdc9da}
+body:has(#workspace:not([hidden])) #help{display:none}
+#home{width:min(90%,1080px);padding-top:clamp(14px,4vh,58px);gap:22px}
+h1{font-size:clamp(30px,4vw,40px);letter-spacing:-.05em}
+#newEssay{background:#ffffff0c;min-height:43px}
+.feature{padding:clamp(28px,4vw,54px);background:linear-gradient(105deg,#101722,#0b1627 55%,#0a1422);border:1px solid #a8caff2b;border-radius:26px;box-shadow:inset 0 1px #ffffff09,0 16px 48px #0002}
+.art{position:absolute;inset:-3% -4% -3% 34%;pointer-events:none;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 23%);transition:transform .8s}
+
+.orb{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-9px)}}
+.eyebrow{font-size:11px;font-weight:650;color:var(--ice);letter-spacing:.15em;text-transform:uppercase}
+.feature strong{font:normal clamp(30px,3.25vw,46px)/1.08 Georgia,serif;letter-spacing:-.037em;max-width:56%;margin:19px 0 21px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#details{font-size:13px;color:#bac9db;white-space:pre}
+.meter{height:3px;width:min(235px,45%);background:#ffffff20;border-radius:8px;margin:12px 0 28px}
+.meter i{display:block;height:100%;background:var(--ice);border-radius:8px;box-shadow:0 0 12px #71cfff77}
+#openEssay,#done,#begin,#apply,#voiceAction{background:linear-gradient(120deg,#c1eeff,#82cbff);color:#041526;font-weight:650;box-shadow:inset 0 1px #ffffff83;min-height:44px;white-space:pre}
+:is(#openEssay,#done,#begin,#apply,#voiceAction):hover:enabled{background:#c0edff;box-shadow:0 4px 24px #74c7ff33}
+.sub{margin-top:16px}.sub h2{font-size:20px}#history{flex:none;margin-top:-9px}
+#history .row{border-top:var(--line);border-bottom:0;padding:12px 0}
+#history .doc{display:flex;align-items:center;gap:16px}
+.doc svg{color:var(--ice);flex:none}.doc b{overflow:hidden;text-overflow:ellipsis;font-weight:500}.doc span{margin-left:auto}
+#history .more{font-size:20px;letter-spacing:2px}
+#name,#rename{background:#090f17;cursor:text;min-height:44px}
+#remove{color:#ffb4a6}
+main{width:min(92%,1280px)}
+
+#saved{color:#a6c7c4}
+
+article section:focus-within{border-color:#88d7ff88}
+
+article .row{min-height:36px}
+label[for=writing]{color:var(--ice)}
+#track button:before{height:3px;transition:background .3s,height .2s}
+#track .active:before{height:6px;box-shadow:0 0 12px #74cbff6b}
+#stats[aria-expanded=true]{background:#23415a}
+::selection{background:#346697;color:white}
+dialog[open],main:not([hidden]),#home:not([hidden]){animation:enter .28s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(5px)}}
+dialog::backdrop{backdrop-filter:blur(9px)}
+@media(max-width:760px){
+ header{height:54px}#home{padding-top:18px;gap:15px}
+ #home .feature{padding:24px}.feature strong{max-width:100%;font-size:30px}
+ .art{inset:auto -60px -29px auto;width:320px;height:180px;opacity:.83}
+ .meter{margin-bottom:68px}.eyebrow{font-size:10px}
+ #history .doc{gap:8px;padding:0;font-size:14px}
+ .title{flex-wrap:wrap}.title h1{width:100%}.title>.row{width:100%}#saved{margin-right:auto;max-width:45vw}
+ article section{padding:9px 14px}article textarea{font-size:17px;line-height:1.48}
+ article{min-height:310px}#done{padding:0 10px}#track button{min-width:33px}
+ #metrics div{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.title h1{color:#f0f7ff}
+.sea{position:fixed;inset:-29px 0 auto;height:260px;color:#71d6ff;opacity:.55;pointer-events:none;z-index:-1;mask-image:linear-gradient(90deg,#0002,#0001 41%,#000 83%)}
+body:has(#workspace:not([hidden])) header{padding-inline:max(4%,(100% - 1280px)/2)}
+header,body:has(#home:not([hidden])) header{height:clamp(64px,9.5vh,88px);border-bottom:1px solid #b9ebff26;background:#071e362e}
+
+dialog{background:linear-gradient(140deg,#1a3955,#102740);border-color:#a5ddff42}
+#paste,#name,#rename,#destination,#transcript{background:#091c31}
+button:where(:not(#track button)),article label{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#history .doc{justify-content:flex-start}#upload{display:block}
+button:not(#track button):enabled:hover,a:hover,select:hover{box-shadow:inset 0 1px #d0f4ff44;background-color:#a5e4ff1a}
+#workspace{padding-top:clamp(14px,2.6vh,30px);padding-bottom:clamp(14px,2.6vh,30px)}
+.title h1{font-size:clamp(23px,2.1vw,32px);letter-spacing:-.043em;font-weight:600}
+#saved{color:#c4e3ef;margin-right:10px}
+#saved.error,#libraryNotice{color:#ffc9ac;white-space:normal}
+#saved:before{content:'✓';color:#87e6cf;margin-right:6px}
+#saved.error:before{content:'!';color:salmon}
+#stats,#openTools,#library,#prev,#next,#copyNext,#jump{background:#0c253e6b;border-color:#c0e7ff3b}
+#stats[aria-expanded=true]{background:#29618a}
+#stats:hover,#openTools:hover,#library:hover,.steps button:enabled:hover{background-color:#387aa2}
+nav{gap:20px}
+
+#track button{position:relative;min-width:23px}
+#track button:before{background:#88bfdf55;height:5px}
+#track button.sent:before{background:linear-gradient(90deg,#2eb0ed,var(--accent))}
+#track button.active:before{background:#c1f5ff;height:8px;box-shadow:0 0 13px #45c6ff94}
+#track button[data-bookend]:before{content:attr(data-bookend);line-height:20px;height:20px;width:20px;margin:auto;font:600 14px/20px Georgia;color:#c0d6e9;background:#0a233c;outline:1px solid #94ceef52}
+#track button.active[data-bookend]:before,#track button.sent[data-bookend]:before{background:var(--accent);color:#08253c}
+#track button.sent:after{content:'✓';position:absolute;top:0;left:0;right:0;font-size:10px;color:var(--accent)}
+#track button.wash:before{animation:fillWave .48s ease-out}
+#track button.arrive:before{animation:crest .48s .22s}
+@keyframes fillWave{from{clip-path:inset(0 100% 0 0);filter:brightness(2)}to{clip-path:inset(0)}}
+@keyframes crest{50%{transform:scaleY(1.4);box-shadow:0 0 18px var(--accent)}}
+#progress{font-variant-numeric:tabular-nums;color:#c5daef}
+article{gap:20px}
+article section{position:relative;isolation:isolate;overflow:hidden;padding:28px 32px;background:linear-gradient(152deg,#183a59dc,#102942e6);border:1px solid #b6dcfd38;border-radius:21px;box-shadow:inset 0 1px #ffffff0f,0 16px 36px #00112430;transition:border-color .36s,box-shadow .36s;backdrop-filter:blur(18px)}
+article section:last-child{background:radial-gradient(ellipse at 92% -40%,#4dbaf84d,transparent 55%),linear-gradient(140deg,#1b4060ed,#102d4bde);border-color:#84d9ff72}
+article section:last-child:before{content:'';position:absolute;z-index:-1;pointer-events:none;right:-6%;top:-84px;width:80%;height:94px;border-radius:50%;transform:rotate(-5deg);border-bottom:1px solid #c5f6ff77;box-shadow:0 4px 14px #7cddff22;mask-image:linear-gradient(90deg,transparent,#000)}
+
+article section>.row{min-height:36px;flex:none;margin-bottom:4px}
+article label{font-size:16px;font-weight:600;color:#d7e9ff;letter-spacing:-.015em}
+article label .ic{width:19px;height:19px}
+article textarea{font:20px/1.6 Georgia,serif;caret-color:var(--accent);color:#f7fcff}
+#source{color:#d4e2ef}
+#writing::placeholder{color:#aec9dff0}
+button#expand{display:none}
+[data-dictate]{color:var(--accent);background:#56beff0e;border-color:#98daff4a}
+.steps{gap:8px}.steps span{color:inherit;font-size:14px}
+#done,#full{background:linear-gradient(115deg,#c6f4ff,var(--accent) 50%,#72bffa);color:#05243a;box-shadow:inset 0 1px #fff8,0 3px 16px #1aa1eb26;min-height:44px}
+#done:enabled:hover,#full:hover{background:linear-gradient(105deg,#e1fbff,var(--accent));box-shadow:0 0 20px #7dcfff44}
+#done:disabled{opacity:.68}#copyNext{min-height:44px}
+#msg:not(:empty){text-align:right}
+#finished{text-align:center;width:min(400px,94vw);padding:36px}
+.finishMark{position:relative;margin:auto;width:70px;height:90px}
+.finishMark svg{width:100%;height:100%}
+#finished[open] .finishMark:after{content:'';position:absolute;inset:84% 0 -6%;border-radius:100%;border:2px solid var(--accent);animation:spread 1.1s ease-out both}
+@keyframes spread{from{transform:scale(.4)}to{transform:scale(3);opacity:0}}
+@media(max-width:959px){
+.steps .row{gap:5px}.steps button{padding-inline:10px}
+#prev span,#next span{display:none}
+#jump{font-size:12px}
+}
+@media(max-width:760px){
+body:has(#workspace:not([hidden])){height:var(--available,100dvh)}
+header,body:has(#home:not([hidden])) header{height:56px}
+header .mark{height:38px;width:29px}header b{font-size:25px}
+#workspace{padding-block:7px;gap:7px}
+.title h1{font-size:20px}
+#saved{margin:0 auto 0 0}
+nav{gap:4px}#progress{font-size:11px}
+#track button{min-height:32px;min-width:30px}
+article{gap:8px;grid-template-rows:124px minmax(145px,1fr);min-height:277px}
+article.expanded{grid-template-rows:minmax(225px,1fr) minmax(140px,1fr);min-height:377px}
+article section{padding:8px 13px;gap:4px;border-radius:14px}
+article textarea{font-size:17px;line-height:1.42}
+article label{font-size:13px;letter-spacing:0;text-transform:none}
+article section>.row{margin:0;min-height:30px}
+article:not(.expanded) #source{overflow:hidden;pointer-events:none}
+#page{display:none}
+button#expand{display:inline-flex;font-size:11px;padding:0 6px;min-height:30px}
+#words{display:inline;font-size:11px}
+[data-dictate]{min-height:32px;padding:0 7px;font-size:12px}
+.steps{flex-wrap:wrap;gap:4px}
+#copyNext span{display:none}#done,#copyNext,#prev,#next{padding-inline:9px;min-height:40px;font-size:12px;gap:4px}
+#jump{order:3;width:100%;min-height:32px}
+body.keyboard header,body.keyboard .title,body.keyboard #track,body.keyboard #metrics{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+@media(min-width:761px){article section>.row{min-height:36px}}
+@media(max-width:760px){
+ article:not(.expanded) #source{flex:none;height:4.26em}
+ body.keyboard #workspace{min-height:340px}
+ #copyNext{position:relative}
+}
+#upload{flex-direction:column}
+#history button.doc{justify-content:flex-start}
+#history .doc span{margin-left:auto}
+#voice{
+  position:fixed;
+  inset:auto 0 max(10px,env(safe-area-inset-bottom));
+  width:min(348px,calc(100vw - 24px));
+  max-width:none;
+  margin:0 auto;
+  padding:5px 6px 5px 15px;
+  gap:8px;
+  border:1px solid #86b9fa66;
+  border-radius:28px;
+  background:linear-gradient(115deg,#16253bf5,#091226f5);
+  backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px #ffffff20,0 6px 22px #0006;
+}
+#voice::backdrop{background:transparent;backdrop-filter:none}
+[data-dictate] kbd{font:500 11px system-ui;color:#adc7e0}
+@media(max-width:900px){[data-dictate] kbd{display:none}}
+#voice .row{gap:5px;min-width:0}
+#voice .mark{width:21px;height:26px;flex:none}
+#voiceStatus{flex:1;min-width:0;font-size:13px;line-height:1.35;color:#dceaff;overflow-wrap:anywhere}
+#voice button{flex:none;padding:0;min-width:44px;height:44px;border:0}
+#voiceCancel{font-size:23px;font-weight:400;line-height:1}
+#voice #voiceAction{background:#2165d7;padding-inline:12px}
+#voice.recording #voiceAction{
+  background:#ff4059;border:1px solid #ff9aaa;
+  box-shadow:0 0 12px #ff39594d;display:grid;place-items:center;
+}
+#voice.recording #voiceAction:before{content:"";width:14px;height:14px;background:white;border-radius:3px}
+#voice.recording #voiceStatus{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#waveform{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex:1;
+  min-width:0;
+  height:32px;
+  border-left:1px solid #ffffff38;
+  padding-left:12px;
+  margin-left:7px;
+}
+#waveform i{width:clamp(2px,1vw,4px);height:5px;max-height:100%;border-radius:4px;background:linear-gradient(#68d8ff,#0984ff)}
+#transcript{flex:none;height:24dvh;border:var(--line);border-radius:12px;padding:12px;background:#091421}
+#voice:has(#transcript:not([hidden])){padding:16px;border-radius:20px}
+/* While the recorder is modal, reserve the footer band for the pill. */
+body:has(#voice[open]) #workspace>footer{min-height:56px}
+@media(max-width:860px){
+  body:has(#voice[open]) #workspace>footer{visibility:hidden}
+}
+@media(max-height:670px){
+  body:has(#voice[open]) #workspace article{min-height:0}
+  body:has(#voice[open]) :is(#metrics,#sharedPhrases,#msg,#upload){display:none}
+}
+@media(max-height:480px){
+  body:has(#voice[open]) :is(header,#workspace>.title,#workspace nav,#workspace article section:first-child,#create footer){display:none}
+  body:has(#voice[open]) #workspace article{grid-template:1fr / 1fr}
+  body:has(#voice[open]) #create{margin:8px auto;max-height:calc(100dvh - 84px)}
+}
+
+/* Water reflections, wordmark and voice controls */
+
+.sea{height:115px;inset:-16px 0 auto;opacity:.24;mask-image:radial-gradient(ellipse 31% 58% at 67% 55%,#000,transparent)}
+
+article section:last-child:before{opacity:.4}
+@media(max-width:760px){header .mark{width:24px;height:31px}header b{font-size:24px}.sea{height:78px}}
+
+body{background:radial-gradient(ellipse 76% 72% at 72% -12%,#273e58,transparent 84%),linear-gradient(145deg,#16263a,#0e192a 75%);background-attachment:fixed}
+header b{font:800 33px/1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:white;letter-spacing:-1.45px;gap:10px}
+header .mark{width:31px;height:39px}
+.feature{background:linear-gradient(115deg,#20354f,#122137 70%);border-color:#adcff434}
+article section{background:linear-gradient(150deg,#1c3046ed,#142337e6)}
+article section:last-child{background:linear-gradient(145deg,#233c54,#1a2b41)}
+article section:last-child:focus-within{border-color:#83b4d8;box-shadow:0 0 19px #89cfff0c}
+#stats,#openTools,#library,#prev,#next,#copyNext,#jump{background-color:#131f325c}
+article section>.row{min-height:48px}
+button[data-dictate]{
+ gap:10px;min-height:48px;padding:0 17px;
+ border-radius:16px;border:1px solid #a7dcff82;
+ background:linear-gradient(120deg,#306894,#25547d 55%,#244668);
+ box-shadow:0 4px 12px #03142b44,inset 0 1px #d1f0ff35;
+ color:#fff;font:650 15px/1 system-ui;letter-spacing:-.02em;
+ touch-action:manipulation;cursor:pointer;transition:transform .16s,box-shadow .2s,border-color .2s
+}
+button[data-dictate]:enabled:hover,button[data-dictate]:focus-visible{
+ background:linear-gradient(120deg,#367ca9,#296698 55%,#275787);border-color:#b9e9ff;
+ transform:translateY(-1px);box-shadow:0 3px 17px #53b7ff30,inset 0 1px #fff3
+}
+button[data-dictate]:enabled:active{transform:scale(.97);box-shadow:inset 0 2px 5px #0919315c}
+[data-dictate] kbd{font:550 11px system-ui;color:#deefff;letter-spacing:0;padding:4px 6px;border:1px solid #d8edff33;border-radius:6px;background:#0a264557}
+.voiceBars{display:flex;align-items:center;height:24px;gap:2.5px;pointer-events:none}
+.voiceBars i{display:block;width:2.8px;border-radius:3px;height:var(--h);background:linear-gradient(#efffff,#80dcff)}
+button:is(:hover,:focus-visible) .voiceBars i{animation:listen .68s var(--delay) ease-in-out 2 alternate}
+@keyframes listen{0%,100%{transform:scaleY(1)}35%{transform:scaleY(.55)}70%{transform:scaleY(1.2)}}
+#track button:hover:before{background:#c2eeff}
+#track button[data-bookend]:hover:before{color:#142337}
+@media(max-width:760px){
+ header b{font-size:27px;letter-spacing:-1.1px}
+ header .mark{width:25px;height:32px}
+ article section>.row{min-height:30px}
+ button[data-dictate]{min-height:44px;padding:0 11px;font-size:13px;gap:7px;border-radius:14px}
+ #track{order:0;flex-basis:40%}
+ nav{gap:10px}body.keyboard nav{justify-content:flex-end}
+}
+@media(max-width:405px){#words{display:none}}
+@media(prefers-reduced-motion:reduce){button[data-dictate]:enabled:hover{transform:none}}
+#details.intro{white-space:normal;line-height:1.6;font-size:16px;max-width:min(365px,50%);margin:0 0 26px}
+#welcomeRestore{position:relative;margin-left:6px;border-color:transparent;color:#cde4f9}
+@media(max-width:760px){
+  #details.intro{font-size:14px;max-width:100%;margin-bottom:20px}
+  .feature:has(.intro){padding-bottom:155px!important}
+  .feature:has(.intro) .art{inset:auto 50% -14px auto;transform:translateX(50%)}
+  #welcomeRestore{margin:0;padding-inline:7px}
+}
+#profileSettings{border-bottom:var(--line);padding:0 0 14px}
+#profileStatus{color:var(--muted);font-size:14px;line-height:1.45}
+#profileSettings button{font-size:13px;padding-inline:12px}
+</style>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJtYXJrIiB2aWV3Qm94PSIwIDAgNDAgNTAiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KPGRlZnM+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJpY2UiIHgxPSIuMyIgeTE9IjAiIHgyPSIuNiIgeTI9IjEiPgogICAgPHN0b3Agc3RvcC1jb2xvcj0iI2U2ZmFmZiIvPjxzdG9wIG9mZnNldD0iLjQ4IiBzdG9wLWNvbG9yPSIjNGVjYmZmIi8+PHN0b3Agb2Zmc2V0PSIuOCIgc3RvcC1jb2xvcj0iIzA4NzRmZiIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJ0aWRlIiB4MT0iMCIgeTE9Ii43IiB4Mj0iMSIgeTI9Ii4zIj4KICAgIDxzdG9wIHN0b3AtY29sb3I9IiMyOWFhZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNiN2VjZmYiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxnIGlkPSJkcm9wbGV0Ij4KICAgIDxwYXRoIGZpbGw9InVybCgjaWNlKSIgZD0iTTIxIDFDMTYgOSAxIDE3IDEgMzBhMTkgMTkgMCAwIDAgMzggMEMzOSAxOCAyMyAxMiAyMSAxWiIvPgogICAgPHBhdGggZmlsbD0idXJsKCN0aWRlKSIgZD0iTTEuNiAzNC43QzE4IDQ1IDIzIDIyIDM2IDIxYzguNyAxNS0zLjEgMjgtMTYgMjhDMTEgNDkgMy43IDQzIDEuNiAzNC43WiIvPgogICAgPHBhdGggZD0iTTkgMjhRMTAgMjEgMTcgMTUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KICA8L2c+CjwvZGVmcz4KPHVzZSBocmVmPSIjZHJvcGxldCIvPjwvc3ZnPg=="></head><body><div class="sea" aria-hidden="true"><svg viewBox="0 0 1460 260" preserveAspectRatio="none" width="100%" height="100%" stroke="currentColor" fill="none" stroke-width=".75"><path d="M-10 94.0 C350 238.0 460 15.0 800 86.0 S1230 222.0 1480 34.0" opacity="0.09"/><path d="M-10 96.88235294117646 C350 234.76470588235293 460 18.529411764705884 800 86.94117647058823 S1230 216.7058823529412 1480 36.411764705882355" opacity="0.09"/><path d="M-10 99.76470588235294 C350 231.52941176470588 460 22.058823529411764 800 87.88235294117646 S1230 211.41176470588235 1480 38.8235294117647" opacity="0.09"/><path d="M-10 102.64705882352942 C350 228.2941176470588 460 25.58823529411765 800 88.82352941176471 S1230 206.11764705882354 1480 41.23529411764706" opacity="0.09"/><path d="M-10 105.52941176470588 C350 225.05882352941177 460 29.11764705882353 800 89.76470588235294 S1230 200.8235294117647 1480 43.64705882352941" opacity="0.10"/><path d="M-10 108.41176470588235 C350 221.8235294117647 460 32.64705882352941 800 90.70588235294117 S1230 195.52941176470588 1480 46.05882352941177" opacity="0.10"/><path d="M-10 111.29411764705883 C350 218.58823529411765 460 36.1764705882353 800 91.6470588235294 S1230 190.23529411764707 1480 48.470588235294116" opacity="0.10"/><path d="M-10 114.17647058823529 C350 215.35294117647058 460 39.705882352941174 800 92.58823529411765 S1230 184.94117647058823 1480 50.88235294117647" opacity="0.11"/><path d="M-10 117.05882352941177 C350 212.11764705882354 460 43.23529411764706 800 93.52941176470588 S1230 179.64705882352942 1480 53.294117647058826" opacity="0.11"/><path d="M-10 119.94117647058823 C350 208.88235294117646 460 46.76470588235294 800 94.47058823529412 S1230 174.35294117647058 1480 55.705882352941174" opacity="0.12"/><path d="M-10 122.82352941176471 C350 205.64705882352942 460 50.294117647058826 800 95.41176470588235 S1230 169.05882352941177 1480 58.11764705882353" opacity="0.12"/><path d="M-10 125.70588235294117 C350 202.41176470588235 460 53.82352941176471 800 96.3529411764706 S1230 163.76470588235293 1480 60.529411764705884" opacity="0.13"/><path d="M-10 128.58823529411765 C350 199.1764705882353 460 57.352941176470594 800 97.29411764705883 S1230 158.47058823529412 1480 62.94117647058823" opacity="0.14"/><path d="M-10 131.47058823529412 C350 195.94117647058823 460 60.882352941176464 800 98.23529411764706 S1230 153.1764705882353 1480 65.35294117647058" opacity="0.15"/><path d="M-10 134.35294117647058 C350 192.7058823529412 460 64.41176470588235 800 99.17647058823529 S1230 147.88235294117646 1480 67.76470588235294" opacity="0.16"/><path d="M-10 137.23529411764707 C350 189.47058823529412 460 67.94117647058823 800 100.11764705882354 S1230 142.58823529411765 1480 70.17647058823529" opacity="0.17"/><path d="M-10 140.11764705882354 C350 186.23529411764707 460 71.47058823529412 800 101.05882352941177 S1230 137.29411764705884 1480 72.58823529411765" opacity="0.18"/><path d="M-10 143.0 C350 183.0 460 75.0 800 102.0 S1230 132.0 1480 75.0" opacity="0.19"/><path d="M-10 145.88235294117646 C350 179.76470588235293 460 78.52941176470588 800 102.94117647058823 S1230 126.70588235294117 1480 77.41176470588235" opacity="0.20"/><path d="M-10 148.76470588235293 C350 176.52941176470588 460 82.05882352941177 800 103.88235294117646 S1230 121.41176470588235 1480 79.82352941176471" opacity="0.21"/><path d="M-10 151.64705882352942 C350 173.29411764705884 460 85.58823529411765 800 104.82352941176471 S1230 116.11764705882352 1480 82.23529411764706" opacity="0.22"/><path d="M-10 154.52941176470588 C350 170.05882352941177 460 89.11764705882354 800 105.76470588235294 S1230 110.8235294117647 1480 84.64705882352942" opacity="0.24"/><path d="M-10 157.41176470588235 C350 166.8235294117647 460 92.64705882352942 800 106.70588235294117 S1230 105.52941176470587 1480 87.05882352941177" opacity="0.25"/><path d="M-10 160.29411764705884 C350 163.58823529411762 460 96.1764705882353 800 107.64705882352942 S1230 100.23529411764706 1480 89.47058823529412" opacity="0.27"/><path d="M-10 163.1764705882353 C350 160.35294117647058 460 99.70588235294119 800 108.58823529411765 S1230 94.94117647058823 1480 91.88235294117646" opacity="0.28"/><path d="M-10 166.05882352941177 C350 157.11764705882354 460 103.23529411764707 800 109.52941176470588 S1230 89.64705882352939 1480 94.29411764705883" opacity="0.30"/><path d="M-10 168.94117647058823 C350 153.88235294117646 460 106.76470588235293 800 110.47058823529412 S1230 84.35294117647061 1480 96.70588235294117" opacity="0.32"/><path d="M-10 171.8235294117647 C350 150.64705882352942 460 110.29411764705881 800 111.41176470588235 S1230 79.05882352941177 1480 99.11764705882352" opacity="0.34"/><path d="M-10 174.70588235294116 C350 147.41176470588238 460 113.8235294117647 800 112.35294117647058 S1230 73.76470588235296 1480 101.52941176470588" opacity="0.35"/><path d="M-10 177.58823529411762 C350 144.1764705882353 460 117.35294117647058 800 113.29411764705883 S1230 68.47058823529412 1480 103.94117647058823" opacity="0.37"/><path d="M-10 180.47058823529412 C350 140.94117647058823 460 120.88235294117646 800 114.23529411764706 S1230 63.176470588235304 1480 106.35294117647058" opacity="0.39"/><path d="M-10 183.35294117647058 C350 137.70588235294116 460 124.41176470588235 800 115.17647058823529 S1230 57.882352941176464 1480 108.76470588235294" opacity="0.41"/><path d="M-10 186.23529411764707 C350 134.47058823529412 460 127.94117647058823 800 116.11764705882354 S1230 52.58823529411765 1480 111.17647058823529" opacity="0.44"/><path d="M-10 189.11764705882354 C350 131.23529411764707 460 131.47058823529412 800 117.05882352941177 S1230 47.29411764705881 1480 113.58823529411765" opacity="0.46"/><path d="M-10 192.0 C350 128.0 460 135.0 800 118.0 S1230 42.0 1480 116.0" opacity="0.48"/></svg></div><header><b><svg class="mark" viewBox="0 0 40 50" aria-hidden="true">
+<defs>
+  <linearGradient id="ice" x1=".3" y1="0" x2=".6" y2="1">
+    <stop stop-color="#e6faff"/><stop offset=".48" stop-color="#4ecbff"/><stop offset=".8" stop-color="#0874ff"/>
+  </linearGradient>
+  <linearGradient id="tide" x1="0" y1=".7" x2="1" y2=".3">
+    <stop stop-color="#29aaff"/><stop offset="1" stop-color="#b7ecff"/>
+  </linearGradient>
+  <g id="droplet">
+    <path fill="url(#ice)" d="M21 1C16 9 1 17 1 30a19 19 0 0 0 38 0C39 18 23 12 21 1Z"/>
+    <path fill="url(#tide)" d="M1.6 34.7C18 45 23 22 36 21c8.7 15-3.1 28-16 28C11 49 3.7 43 1.6 34.7Z"/>
+    <path d="M9 28Q10 21 17 15" stroke="white" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </g>
+</defs>
+<use href="#droplet"/></svg>Liquidify</b><button id="help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">⌘</button><button id="library" hidden><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16M8 4v16M13 5l5 15M12 8l4-1"/></svg>Library</button></header><dialog id="keys"><div class="row"><h2>Keyboard shortcuts</h2><form method="dialog"><button>Close</button></form></div><p>⌘ Enter　 Complete and next</p><p>⌘ Shift Enter　 Complete and copy</p><p>⌥ ← / →　 Previous or next section</p><p>Esc　 Close a dialog</p></dialog>
+<div id="home">
+<div class="row"><h1>My essays</h1><button id="newEssay" aria-haspopup="dialog">+ New essay</button></div>
+<section class="feature">
+<div class="art"><svg viewBox="0 0 620 340" width="100%" height="100%" aria-hidden="true">
+ <defs><radialGradient id="aura"><stop stop-color="#2397ff" stop-opacity=".21"/><stop offset="1" stop-color="#148afb" stop-opacity="0"/></radialGradient></defs>
+ <ellipse cx="330" cy="183" rx="242" ry="175" fill="url(#aura)"/>
+ <foreignObject x="0" y="150" width="620" height="190"><canvas id="pool" width="1240" height="380" style="width:100%;height:100%;mask-image:radial-gradient(ellipse 50% 51% at 53% 46%,black 58%,transparent)"></canvas></foreignObject>
+ <g class="orb"><use href="#droplet" transform="translate(270 59) scale(3)"/></g></svg></div>
+<div class="eyebrow" id="category">Welcome to Liquidify</div><strong id="featured">Start your first essay</strong>
+<div id="details"></div><div class="meter"><i id="fill"></i></div>
+<button id="openEssay">+ New essay</button>
+<button id="welcomeRestore" hidden>Import progress</button>
+</section><div class="row sub"><h2>All essays</h2><span id="total"></span></div>
+<output id="libraryNotice" role="status"></output><div id="history"></div>
+<dialog id="options"><div class="row"><h2>Essay options</h2><form method="dialog"><button>Close</button></form></div><input id="rename" aria-label="Essay title"><footer><button id="remove"></button><button id="apply">Save title</button></footer></dialog><dialog id="create" aria-labelledby="newTitle">
+<div class="row"><h2 id="newTitle">New essay</h2><form method="dialog"><button>Close</button></form></div>
+<div class="glass entry"><input id="name" placeholder="Essay title (optional)" aria-label="Essay title">
+<button id="upload"><b>↑</b> Choose a file or drop it here<span>Plain text · Up to 15 MB</span></button>
+<input hidden type="file" id="file" accept=".txt">
+<section><div class="row"><label for="paste">Essay text</label><button data-dictate="paste" aria-haspopup="dialog"><span aria-hidden="true" class="voiceBars"><i style="--h:7px;--delay:-0ms"></i><i style="--h:15px;--delay:-115ms"></i><i style="--h:23px;--delay:-230ms"></i><i style="--h:12px;--delay:-345ms"></i><i style="--h:18px;--delay:-460ms"></i><i style="--h:8px;--delay:-575ms"></i></span>Dictate</button></div>
+<textarea id="paste" placeholder="Paste a paragraph or an entire essay…"></textarea></section></div>
+<output id="notice" aria-live="polite"></output>
+<footer><button id="restore">Import progress</button><span id="count"></span><button id="begin" disabled>Start rewriting</button></footer>
+<input id="backup" type="file" accept=".json" hidden></dialog></div>
+<main id="workspace" hidden>
+<div class="row title"><h1 id="heading"></h1><div class="row"><output id="saved"></output><button id="stats" aria-expanded="false"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M11 20V4M18 20V8"/></svg>Stats</button><button id="openTools" aria-haspopup="dialog"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h8m4 0h6M3 17h3m4 0h11M11 3v6h4V3zM6 14v6h4v-6z"/></svg>Tools</button></div></div>
+<div id="metrics" hidden aria-label="Draft compared with original">
+<section title="Draft / original · word difference"><b>Paragraph words</b><div><strong id="draftParagraph"></strong> of <span id="originalParagraph"></span><small>original</small><em id="paragraphDifference"></em></div></section><section title="Draft / original · includes work in progress"><b>Essay words</b><div><strong id="draftTotal"></strong> of <span id="originalTotal"></span><small>original</small><em id="totalDifference"></em></div></section><section title="Draft / original · 250 words per double-spaced page"><b>Est. pages</b><div><strong id="draftPages"></strong> of <span id="originalPages"></span><small>original</small><em id="pageDifference"></em></div></section>
+</div>
+<nav aria-label="Essay sections"><div id="track"></div><span id="progress"></span></nav>
+<article id="sheets">
+<section><div class="row"><label for="source"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h5"/></svg>Original draft</label><button id="expand" aria-expanded="false">Show full paragraph</button><span id="page"></span></div><textarea readonly id="source"></textarea></section>
+<section><div class="row"><label for="writing"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>Your rewrite</label><div class="row"><span id="words"></span><button data-dictate="writing" aria-haspopup="dialog"><span aria-hidden="true" class="voiceBars"><i style="--h:7px;--delay:-0ms"></i><i style="--h:15px;--delay:-115ms"></i><i style="--h:23px;--delay:-230ms"></i><i style="--h:12px;--delay:-345ms"></i><i style="--h:18px;--delay:-460ms"></i><i style="--h:8px;--delay:-575ms"></i></span>Dictate</button></div></div><textarea id="writing" placeholder="Write this in your own words…" spellcheck="true"></textarea></section>
+</article>
+<p id="sharedPhrases"></p><footer class="steps"><div class="row"><button id="prev" aria-label="Previous section"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Previous</span></button><button id="next" aria-label="Next section"><span>Next</span><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<button id="jump" hidden>First unfinished section →</button>
+<div class="row actions"><button id="copyNext" aria-label="Complete and copy" title="Complete &amp; copy (⌘ Shift Enter)"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v13h1"/></svg><span>Complete &amp; copy</span></button><button id="done" aria-label="Complete and next" title="Complete &amp; next (⌘ Enter)">Complete &amp; next <svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div></footer>
+<dialog id="finished" aria-labelledby="congrats"><div class="finishMark"><svg viewBox="0 0 40 50" aria-hidden="true"><use href="#droplet"/></svg></div><h2 id="congrats">Essay complete</h2><span id="summary"></span><button id="full">Copy full essay</button><button id="back">Return to library</button><form method="dialog"><button>Review essay</button></form></dialog>
+<dialog id="tools" aria-labelledby="toolsTitle">
+<div class="row"><h2 id="toolsTitle">Essay tools</h2><form method="dialog"><button>Close</button></form></div>
+<section id="profileSettings" hidden>
+<strong>My voice only</strong>
+<p id="profileStatus" role="status"></p>
+<div class="row"><button id="enrollVoice">Set up my voice</button><button id="forgetVoice" hidden>Remove profile</button></div>
+</section>
+<div class="tools"><label for="destination">Google Doc</label><input id="destination" aria-label="Google Doc URL" placeholder="Optional Google Doc link"><a href="https://docs.new" target="_blank" rel="noopener">New Doc ↗</a><button id="export">Download progress</button><button id="all">Copy completed</button></div></dialog>
+<output id="msg" aria-live="polite"></output>
+</main>
+<dialog id="voice" aria-label="Dictation">
+  <div class="row">
+    <svg class="mark" viewBox="0 0 40 50" aria-hidden="true"><use href="#droplet"/></svg>
+    <div id="waveform" aria-hidden="true" hidden></div>
+    <span id="voiceStatus"></span>
+    <button id="voiceCancel" aria-label="Cancel dictation" title="Cancel dictation">×</button>
+    <button id="voiceAction" hidden>Stop</button>
+  </div>
+  <textarea id="transcript" aria-label="Transcript" hidden readonly></textarea>
+</dialog>
+<script type="module">
+const $=id=>document.getElementById(id);
+
+const prefix='liquidify:essay:';
+$('welcomeRestore').onclick=()=>{
+  $('create').showModal();
+  $('backup').click();
+};
+let sourceWords,sections,key,state,previous=null,unsaved=false;
+function validEssay(d){
+  if(!d || typeof d.title!=='string' || !Array.isArray(d.sections) || !d.sections.length ||
+     !d.sections.every(p=>p && typeof p.text==='string') || !Number.isInteger(d.index) ||
+     !d.sections[d.index] || (d.url!=null && typeof d.url!=='string'))return false;
+  return [d.drafts,d.sent].every(map=>map && typeof map==='object' && !Array.isArray(map) &&
+    Object.entries(map).every(([i,value])=>/^(0|[1-9][0-9]*)$/.test(i) && +i<d.sections.length && typeof value==='string'));
+}
+function parseEssay(raw){
+  try{
+    const data=JSON.parse(raw);
+    return validEssay(data)?data:null;
+  }catch{return null}
+}
+function stored(id){
+  try{return localStorage.getItem(id)}catch{return null}
+}
+window.addEventListener('beforeunload',event=>{
+  if(unsaved){event.preventDefault();event.returnValue=''}
+});
+const paste=$('paste');
+$('newEssay').onclick=()=>$('create').showModal();
+$('openTools').onclick=()=>$('tools').showModal();
+
+let filename='';
+function splitText(){
+  const text=paste.value.trim().replace(/\r\n?/g,'\n');
+  return text.split(/\n\s*\n/.test(text)?/\n\s*\n/:/\n/).map(p=>p.trim()).filter(Boolean);
+}
+function preview(){
+  const size=splitText().length;
+  $('begin').disabled=!size;
+  $('count').textContent=size?size+' paragraph'+(size===1?'':'s'):'';
+}
+paste.oninput=()=>{
+  if(!paste.value.trim())filename='';
+  preview();
+};
+async function loadFile(file){
+  if(!file || $('upload').disabled)return;
+  $('notice').textContent='Reading on this computer…';
+  $('upload').disabled=paste.disabled=$('begin').disabled=true;
+  try{
+    const ext=file.name.split('.').pop().toLowerCase();
+    if(ext!=='txt'||file.size>15000000)throw Error('Choose a TXT file under 15 MB.');
+    const text=await file.text();
+    if(!text.trim())throw Error('This file is empty.');
+    filename=file.name.replace(/\.[^.]+$/,'');
+    paste.value=text;
+    $('notice').textContent='';
+  }catch(error){$('notice').textContent=error.message;}
+  finally{
+    $('upload').disabled=paste.disabled=false;
+    $('file').value='';
+    preview();
+  }
+}
+$('upload').onclick=()=>$('file').click();
+$('file').onchange=()=>loadFile($('file').files[0]);
+$('upload').ondragover=e=>e.preventDefault();
+$('upload').ondrop=e=>{e.preventDefault();loadFile(e.dataTransfer.files[0]);};
+function resume(id,data){
+  key=id;
+  previous=stored(key);
+  state=data;
+  unsaved=false;
+  sections=data.sections;
+  sourceWords=sections.reduce((sum,section)=>sum+countWords(section.text),0);
+  docWindow=null;
+  $('destination').value=data.url||'';
+  $('heading').textContent=data.title;
+  $('heading').title=data.title;
+  const opening=$('workspace').hidden;
+  $('create').close();
+  $('home').hidden=true;
+  $('workspace').hidden=$('library').hidden=false;
+  $('msg').textContent='';
+  toggleSource(false);
+  show(state.index);if(opening&&!matchMedia('(max-width:760px)').matches)focusDraft();
+  $('source').scrollTop=0;
+}
+$('begin').onclick=()=>{
+  const parts=splitText();
+  if(!parts.length)return;
+  resume(prefix+crypto.randomUUID(),{sections:parts.map(text=>({text})),index:0,drafts:{},sent:{},title:$('name').value.trim()||filename||parts[0].slice(0,65)});
+};
+function read(id){
+  return parseEssay(stored(id));
+}
+function openEssay(id){
+  const data=read(id);
+  if(data)resume(id,data);
+  else library();
+}
+function library(){
+  $('home').hidden=false;
+  $('workspace').hidden=$('library').hidden=true;
+  $('history').replaceChildren();
+  paste.value=filename=$('notice').textContent=$('name').value='';
+  preview();
+  const ids=[];
+  $('libraryNotice').textContent='';
+  try{ids.push(...Object.keys(localStorage).filter(id=>id.startsWith(prefix)))}
+  catch{$('libraryNotice').textContent='Storage unavailable. Download progress before closing your essay.'}
+  const essays=ids.map(id=>[id,read(id)]).filter(([,d])=>d).sort((a,b)=>(b[1].edited||0)-(a[1].edited||0));
+  if(essays.length!==ids.length)$('libraryNotice').textContent='Some saved essays could not be read. Their data is still in this browser.';
+  document.querySelector('.sub').hidden=!essays.length;
+  document.querySelector('.meter').hidden=!essays.length;
+  $('newEssay').hidden=!essays.length;
+  $('welcomeRestore').hidden=!!essays.length;
+  $('details').classList.toggle('intro',!essays.length);
+  $('total').textContent=essays.length+' '+(essays.length===1?'essay':'essays');
+  if(!essays.length){
+    $('category').textContent='Welcome to Liquidify';
+    $('featured').textContent='Start your first essay';
+    $('details').textContent='Paste a draft, open a text file, or dictate. Rewrite one paragraph at a time.';
+    $('openEssay').textContent='+ New essay';
+    $('openEssay').onclick=()=>$('create').showModal();
+    return;
+  }
+  const [top,data]=essays[0], count=d=>Object.keys(d.sent).length, percent=d=>Math.round(count(d)*100/d.sections.length);
+  $('category').textContent=data.edited?'Recently opened':'Your draft';
+  $('featured').textContent=data.title;
+  $('details').textContent=count(data)+' of '+data.sections.length+' sections complete   ·   '+percent(data)+'%';
+  $('fill').style.width=percent(data)+'%';
+  $('openEssay').textContent=(data.edited?'Continue writing':'Open essay')+'    →';
+  $('openEssay').onclick=()=>openEssay(top);
+  for(const [id,d] of essays){
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML='<button class="doc"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2h9l5 5v15H5z M14 2v6h5M8 12h8m-8 4h6"/></svg><b></b><span></span></button><button class="more" aria-label="Essay options">···</button>';
+    row.querySelector('b').textContent=d.title;
+    row.querySelector('span').textContent=percent(d)+'%';
+    row.firstChild.onclick=()=>openEssay(id);
+    row.lastChild.onclick=()=>{
+      $('rename').value=d.title;
+      $('remove').textContent='Remove essay';
+      $('remove').onclick=()=>{if(confirm('Clear this essay and its saved changes from this browser?')){localStorage.removeItem(id);$('options').close();library()}};
+      $('apply').onclick=()=>{
+        const v=read(id);
+        if(!v){$('options').close();library();return}
+        v.title=$('rename').value.trim()||v.title;
+        try{localStorage.setItem(id,JSON.stringify(v));$('options').close();library()}
+        catch{alert('The title could not be saved. Your previous title is still in place.')}
+      };
+      $('options').showModal();
+    };
+    $('history').append(row);
+  }
+}
+$('help').onclick=()=>$('keys').showModal();
+$('stats').onclick=()=>{$('metrics').hidden=!$('metrics').hidden;$('stats').setAttribute('aria-expanded',!$('metrics').hidden)};
+document.addEventListener('keydown',e=>{
+ if($('workspace').hidden||document.querySelector('dialog[open]'))return;
+ const target=(e.metaKey||e.ctrlKey)&&e.key==='Enter'?(e.shiftKey?'copyNext':'done'):e.altKey?({ArrowRight:'next',ArrowLeft:'prev'})[e.key]:null;
+ if(target){e.preventDefault();if(!e.repeat)$(target).click()}
+});
+$('library').onclick=()=>{
+  if(unsaved && !confirm('There are unsaved changes. Leave this essay without them? Cancel to download progress from Tools.'))return;
+  unsaved=false;
+  library();
+  $('newEssay').focus();
+};
+$('destination').oninput=()=>{
+  state.url=$('destination').value.trim();
+  docWindow=null;
+  save();
+};
+const writing=$('writing');
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toggleSource(on){
+ $('sheets').classList.toggle('expanded',on);
+ $('expand').textContent=on?'Collapse':'Show full paragraph';
+ $('expand').setAttribute('aria-expanded',String(on));
+}
+$('expand').onclick=()=>toggleSource(!$('sheets').classList.contains('expanded'));
+function focusDraft(){
+ writing.focus({preventScroll:true});
+ writing.setSelectionRange(writing.value.length,writing.value.length);
+ writing.scrollTop=writing.scrollHeight;
+}
+if(window.visualViewport){
+ const fit=()=>{document.body.style.setProperty('--available',visualViewport.height+'px');document.body.classList.toggle('keyboard',innerHeight-visualViewport.height>135)};
+ visualViewport.addEventListener('resize',fit);fit();
+}
+
+const compile=items=>sections.map((_,i)=>items[i]).filter(Boolean).join('\n\n');
+let saveEffect,syncing=false;
+function save(){
+  if(syncing)return;
+  state.edited=Date.now();
+  try{
+    // An editor that missed a storage event must never overwrite a newer draft.
+    const conflict=localStorage.getItem(key)!==previous;
+    const nextKey=conflict?prefix+crypto.randomUUID():key;
+    const data=conflict?{...state,title:state.title+' (recovered copy)'}:state;
+    const raw=JSON.stringify(data);
+    localStorage.setItem(nextKey,raw);
+    previous=raw;
+    if(conflict){
+      key=nextKey;
+      state.title=data.title;
+      $('heading').title=$('heading').textContent=state.title;
+      $('msg').textContent='Another tab changed this essay. Your edits were saved in a separate copy.';
+    }
+    unsaved=false;
+    $('saved').classList.remove('error');
+    $('saved').textContent='Saved locally';
+    clearTimeout(saveEffect);
+    saveEffect=setTimeout(()=>{
+      if(motion())$('saved').animate([{opacity:.55,transform:'translateY(1px)'},{opacity:1,transform:'none'}],310);
+    },550);
+  }catch{
+    unsaved=true;
+    $('saved').classList.add('error');
+    $('saved').textContent='Save failed. Download progress in Tools.';
+  }
+}
+const wordsIn=text=>text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)||[];
+const countWords=text=>wordsIn(text).length;
+const signed=(value,format)=>value>0?'+'+format(value):format(value);
+function sharedPhrases(original,rewrite){
+  const source=wordsIn(original).map(word=>word.toLowerCase());
+  const draft=wordsIn(rewrite).map(word=>word.toLowerCase());
+  const phrases=new Set();
+  for(let i=0;i<=draft.length-4;i++){
+    for(let j=0;j<=source.length-4;j++){
+      if(i>0 && j>0 && draft[i-1]===source[j-1])continue;
+      let length=0;
+      while(i+length<draft.length && j+length<source.length && draft[i+length]===source[j+length])length++;
+      if(length>=4)phrases.add(draft.slice(i,i+length).join(' '));
+    }
+  }
+  return [...phrases].sort((a,b)=>b.length-a.length).slice(0,3);
+}
+function updateComparison(){
+  const original=countWords(sections[state.index].text);
+  const rewrite=countWords(writing.value);
+  const originalTotal=sourceWords;
+  const draftTotal=sections.reduce((sum,_,i)=>sum+(i===state.index?rewrite:countWords(state.drafts[i]??state.sent[i]??'')),0);
+  for(const [id,value] of Object.entries({
+    originalParagraph:original,draftParagraph:rewrite,
+    paragraphDifference:signed(rewrite-original,String),
+    originalTotal,draftTotal,totalDifference:signed(draftTotal-originalTotal,String),
+    originalPages:(originalTotal/250).toFixed(1),draftPages:(draftTotal/250).toFixed(1),
+    pageDifference:signed((draftTotal-originalTotal)/250,value=>value.toFixed(1))
+  }))$(id).textContent=value;
+  $('words').textContent=rewrite+(rewrite===1?' word':' words');
+  const phrases=sharedPhrases(sections[state.index].text,writing.value);
+  $('sharedPhrases').textContent=phrases.length
+    ?'Shared phrases in this paragraph · '+phrases.map(phrase=>'“'+phrase+'”').join(' · ')
+    :'';
+}
+function update(){
+  updateComparison();
+  $('done').disabled=$('copyNext').disabled=!writing.value.trim();
+  $('all').disabled=!Object.keys(state.sent).length;
+  const completed=Object.keys(state.sent).length;
+  $('progress').textContent=completed+' of '+sections.length+(sections.length===1?' section complete':' sections complete');
+ $('jump').hidden=!(state.index===sections.length-1&&sections.some((_,j)=>j<state.index&&!state.sent[j]));
+ $('all').textContent=completed===sections.length?'Copy full essay':'Copy completed';
+  $('track').children[state.index].classList.toggle('sent',Boolean(state.sent[state.index]));
+
+}
+function show(i){
+  const delta=i-state.index;
+  $('msg').textContent='';
+  if(delta){
+    toggleSource(false);
+    if(motion())for(const el of [$('source'),writing])el.animate([{opacity:.4,transform:'translateX('+Math.sign(delta)*9+'px)'},{opacity:1,transform:'none'}],205);
+  }
+  state.index=i;
+  $('track').replaceChildren();
+  sections.forEach((part,j)=>{
+    const title=part.page && j===0?'Heading and title':part.page && j===sections.length-1?'Works Cited':'Paragraph '+(part.page?j:j+1)+' of '+(part.page?sections.length-2:sections.length);
+    const bar=document.createElement('button');
+    bar.title=title;
+    if(i===j)$('progress').title=title;
+    if(part.page&&(j===0||j===sections.length-1))bar.dataset.bookend=j===0?'T':'”';
+    bar.setAttribute('aria-label',title+(state.sent[j]?', completed':''));
+    if(i===j)bar.setAttribute('aria-current','step');
+    bar.onclick=()=>{
+      show(j);
+      $('track').children[j].focus({preventScroll:true});
+    };
+    bar.className=(j===i?'active ':'')+(state.sent[j]?'sent':'');
+    $('track').append(bar);
+  });
+  const track=$('track');
+  const current=track.children[i];
+  track.scrollLeft=current.offsetLeft+(current.offsetWidth-track.clientWidth)/2;
+  if(track.scrollHeight>track.clientHeight)track.scrollTop=current.offsetTop-(track.clientHeight-current.offsetHeight)/2;
+  const sourceCount=countWords(sections[i].text);
+  $('page').textContent=sourceCount+(sourceCount===1?' word':' words');
+  $('source').value=sections[i].text;
+  writing.value=state.drafts[i]??state.sent[i]??'';
+  $('source').scrollTop=writing.scrollTop=0;
+  $('prev').disabled=i===0;
+  $('next').disabled=i===sections.length-1;
+  save();update();
+}
+writing.oninput=()=>{state.drafts[state.index]=writing.value;
+  if(state.sent[state.index] && state.sent[state.index]!==writing.value.trim()){delete state.sent[state.index];$('track').children[state.index].setAttribute('aria-label',$('track').children[state.index].title);}
+  save();update();};
+$('prev').onclick=()=>show(state.index-1);
+$('next').onclick=()=>show(state.index+1);
+let docWindow;
+function openDoc(){
+  if(!state.url)return;
+  if(!/^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/[\w-]+(?:[/?#]|$)/.test(state.url)){
+    $('msg').textContent='Copied. Check your Google Doc link before opening it.';
+    return;
+  }
+  if(docWindow && !docWindow.closed)docWindow.focus();
+  else{
+    docWindow=window.open(state.url,'doc'+key.slice(prefix.length));
+    if(!docWindow)$('msg').textContent='Copied. Chrome blocked the Google Doc window. Open your document to paste.';
+  }
+}
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch{
+    $('msg').textContent='Clipboard unavailable. Select your text and press ⌘C or Ctrl+C.';
+    return false;
+  }
+}
+$('jump').onclick=()=>{
+ const first=sections.findIndex((_,j)=>!state.sent[j]);
+ if(first>=0){show(first);focusDraft()}
+};
+$('back').onclick=()=>{$('finished').close();$('library').click()};
+$('full').onclick=async()=>{
+ if(await copyText(compile(state.sent)))$('full').textContent='✓ Copied full essay';
+ else $('finished').close();
+};
+async function complete(copy){
+ const i=state.index,text=writing.value.trim();
+ if(!text)return;
+ const original=state;
+ if(copy&&!await copyText(text))return;
+ if($('workspace').hidden||original!==state||state.index!==i||writing.value.trim()!==text)return;
+ state.sent[i]=text;
+ const remaining=sections.findIndex((_,j)=>!state.sent[j]);
+ const target=remaining<0?i:Math.min(i+1,sections.length-1);
+ show(target);
+ if(motion()){
+   $('track').children[i].classList.add('wash');
+   if(i!==target)$('track').children[target].classList.add('arrive');
+ }
+ focusDraft();
+ if(copy){
+   $('msg').textContent=state.url?'Copied. Paste in your document.':'Section copied.';
+   openDoc();
+ }
+ if(remaining<0){
+   $('full').textContent='Copy full essay';
+   const finalCount=countWords(compile(state.sent));
+   $('summary').textContent=sections.length+(sections.length===1?' section':' sections')+' · '+finalCount+(finalCount===1?' word':' words');
+   $('finished').showModal();
+ }else if(i===sections.length-1){
+   $('jump').focus();
+ }
+}
+$('done').onclick=()=>complete(false);
+$('copyNext').onclick=()=>complete(true);
+$('all').onclick=async()=>{
+  $('tools').close();
+  if(await copyText(compile(state.sent)))$('msg').textContent='All completed sections copied in essay order. Paste into a blank document.';
+};
+$('export').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+  link.download='Liquidify-progress.json';
+  link.click();
+  $('tools').close();
+  setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+$('restore').onclick=()=>$('backup').click();
+$('backup').onchange=async()=>{
+  try{
+    const data=JSON.parse(await $('backup').files[0].text());
+    if(!validEssay(data))throw Error();
+    data.title+=' (imported)';
+    resume(prefix+crypto.randomUUID(),data);
+  }catch{$('notice').textContent='Choose a Liquidify progress file.';}
+  $('backup').value='';
+};
+window.onstorage=e=>{
+  if(e.key!==null&&!e.key.startsWith(prefix))return;
+  if(!$('home').hidden){
+    if(!$('create').open&&!$('options').open)library();
+    return;
+  }
+  if(e.key!==null&&e.key!==key)return;
+  const latest=stored(key);
+  if(previous===latest || unsaved)return;
+  const data=parseEssay(latest);
+  if(!data || voice.open || $('tools').open || $('finished').open){
+    $('msg').textContent='This essay changed in another tab. Further edits will be saved in a separate copy.';
+    return;
+  }
+  const cursor=writing.selectionStart, end=writing.selectionEnd, scroll=writing.scrollTop;
+  const position=state.index;
+  syncing=true;
+  try{
+    data.index=Math.min(position,data.sections.length-1);
+    resume(key,data);
+    writing.setSelectionRange(cursor,end);
+    writing.scrollTop=scroll;
+  }finally{syncing=false}
+};
+library();
+// Only the loopback app serves the local speech engine.
+const appURL='http://127.0.0.1:8767/';
+const localVoice=location.origin===new URL(appURL).origin;
+const profileKey = 'liquidify-speaker-v1';
+const microphoneOptions = {
+  channelCount: 1, noiseSuppression: true, echoCancellation: true,
+  autoGainControl: false, voiceIsolation: true
+};
+
+function voiceHeaders(session) {
+  const headers = {'Content-Type':'audio/pcm'};
+  if (session.profile) headers['X-Liquidify-Voice'] = session.profile;
+  return headers;
+}
+
+function refreshProfile() {
+  const enrolled = Boolean(localStorage.getItem(profileKey));
+  $('forgetVoice').hidden = !enrolled;
+  $('enrollVoice').textContent = enrolled ? 'Record again' : 'Set up my voice';
+  $('profileStatus').textContent = enrolled
+    ? 'My voice only is on. Your profile is saved locally on this Mac.'
+    : 'Record 10 seconds of your voice in a quiet room to filter out other voices.';
+}
+
+if (localVoice) {
+  fetch('/health').then(r => r.json()).then(info => {
+    $('profileSettings').hidden = !info.voiceMatch && !localStorage.getItem(profileKey);
+    refreshProfile();
+    if (!info.voiceMatch) {
+      $('enrollVoice').disabled = true;
+      $('profileStatus').textContent = 'Voice matching is unavailable. Check the local models or remove your profile.';
+    }
+  }).catch(() => {});
+}
+
+$('forgetVoice').onclick = () => {
+  localStorage.removeItem(profileKey);
+  refreshProfile();
+};
+
+let training;
+$('tools').addEventListener('close', () => training?.abort());
+$('enrollVoice').onclick = async () => {
+  if (training) return;
+  training = new AbortController();
+  const {signal} = training;
+  const status = $('profileStatus');
+  $('enrollVoice').disabled = $('forgetVoice').disabled = true;
+  let stream, timer;
+  try {
+    status.textContent = 'Waiting for microphone access…';
+    stream = await navigator.mediaDevices.getUserMedia({audio:microphoneOptions});
+    if (signal.aborted) return;
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = event => chunks.push(event.data);
+    const stopped = new Promise((resolve,reject) => {
+      recorder.onstop = resolve;
+      recorder.onerror = reject;
+    });
+    recorder.start();
+    const stop = () => { if (recorder.state === 'recording') recorder.stop(); };
+    signal.addEventListener('abort', stop, {once:true});
+    let left = 10;
+    const update = () => {
+      status.textContent = 'Speak naturally for ' + left + 's. Read aloud or describe your day.';
+      if (!left) stop();
+    };
+    update();
+    timer = setInterval(() => { left--; update(); }, 1000);
+    await stopped;
+    clearInterval(timer);
+    stream.getTracks().forEach(track => track.stop());
+    if (signal.aborted) return;
+    status.textContent = 'Checking your voice…';
+    const context = new OfflineAudioContext(1, 1, 16000);
+    const audio = await context.decodeAudioData(await new Blob(chunks).arrayBuffer());
+    const pcm = Int16Array.from(audio.getChannelData(0), x => Math.round(Math.max(-1,Math.min(1,x))*32767));
+    const response = await fetch('/voiceprint', {
+      method:'POST', body:pcm, headers:{'Content-Type':'audio/pcm'}, signal
+    });
+    const result = await response.json();
+    if (!response.ok || !result.profile) {
+      status.textContent = result.error || 'Try recording in a quieter room.';
+      return;
+    }
+    if (signal.aborted) return;
+    localStorage.setItem(profileKey, result.profile);
+    refreshProfile();
+  } catch {
+    if (!signal.aborted) status.textContent = 'Could not save a profile. Check microphone access and try again.';
+  } finally {
+    clearInterval(timer);
+    stream?.getTracks().forEach(track => track.stop());
+    if (signal.aborted) refreshProfile();
+    $('enrollVoice').disabled = $('forgetVoice').disabled = false;
+    training = null;
+  }
+};
+
+const voice = $('voice');
+let activeSession;
+
+const bars = Array.from({length:26}, () => {
+  const bar = document.createElement('i');
+  $('waveform').append(bar);
+  return bar;
+});
+
+// The worklet sends 40 ms packets at Whisper's native sample rate.
+const captureModule = URL.createObjectURL(new Blob([`
+class VoiceInput extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.packet = new Int16Array(640);
+    this.used = 0;
+    this.port.onmessage = () => {
+      this.port.postMessage(this.packet.slice(0, this.used));
+      this.port.postMessage(null);
+      this.finished = true;
+    };
+  }
+  process(inputs) {
+    if (this.finished) return false;
+    const channel = inputs[0][0];
+    if (!channel) return true;
+    for (const value of channel) {
+      this.packet[this.used++] = Math.round(Math.max(-1, Math.min(1, value)) * 32767);
+      if (this.used === this.packet.length) {
+        this.port.postMessage(this.packet);
+        this.used = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('voice-input', VoiceInput);
+`], {type:'text/javascript'}));
+
+// 40 ms frames at 16 kHz. Look for a repeating vocal pitch across frames,
+// so a single key press or an increase in room noise cannot start a phrase.
+function speechGate() {
+  let floor = 0.001;
+  let candidates = 0;
+  let tail = 0;
+  let previousLevel = 0;
+  let variation = 0;
+  return (frame, level) => {
+    const loud = level > Math.max(0.003, floor * 2.5);
+    let voiced = false;
+    if (loud && frame.length >= 480) {
+      const power = frame.reduce((sum, x) => sum + x * x, 0);
+      // Reject isolated impulses and steady pure tones.
+      let peak = 0;
+      for (const x of frame) peak = Math.max(peak, Math.abs(x));
+      const crest = peak / (level * 32768);
+      if (crest > 1.55 && crest < 9) {
+        for (let lag = 40; lag <= 212; lag += 2) {
+          let correlation = 0;
+          for (let i = lag; i < frame.length; i++) correlation += frame[i] * frame[i-lag];
+          if (correlation > power * 0.32) {
+            voiced = true;
+            break;
+          }
+        }
+      }
+    }
+    if (!tail && !voiced) floor += (Math.min(level, floor * 3) - floor) * 0.06;
+    if (voiced) {
+      if (candidates && previousLevel && Math.abs(level - previousLevel) > level * 0.15) variation = 4;
+      candidates = Math.min(candidates + 1, 4);
+    } else {
+      candidates = Math.max(0, candidates - 1);
+    }
+    previousLevel = level;
+    if (variation) variation--;
+    if (voiced && candidates >= 2 && variation) tail = 8;
+    else if (tail) tail--;
+    return tail > 0;
+  };
+}
+
+async function captureVoice(session) {
+  const isSpeech = speechGate();
+  const context = session.context = new AudioContext({sampleRate:16000});
+  await context.audioWorklet.addModule(captureModule);
+  if (session !== activeSession || !voice.open || session.stopping) return;
+  const node = session.node = new AudioWorkletNode(context, 'voice-input');
+  context.createMediaStreamSource(session.stream).connect(node);
+  node.connect(context.destination);
+  node.port.onmessage = ({data}) => {
+    if (session !== activeSession || session.flushed) return;
+    if (data === null) {
+      session.flushed = true;
+      session.resolveFlush?.();
+      return;
+    }
+    if (!data.length) return;
+    if (session.end + data.length > session.samples.length){if(!session.stopping)stopVoice(session);return}
+    const power = data.reduce((sum, sample) => sum + sample * sample, 0);
+    const level = Math.sqrt(power / data.length) / 32768;
+    const speaking = isSpeech(data, level);
+    for (let i = 1; i < bars.length; i++) bars[i-1].style.height = bars[i].style.height;
+    bars[bars.length-1].style.height = (speaking ? Math.min(32, 5 + level * 260) : 5) + 'px';
+    session.samples.set(data,session.end);
+    session.end += data.length;
+    // Keep a short lead-in for soft consonants. Silence older background
+    // frames before Whisper receives them, even mid-recording.
+    if (speaking) {
+      session.lastSpeech = session.end;
+    } else {
+      const cutoff = session.end - 4800;
+      if (cutoff > session.lastSpeech) {
+        session.samples.fill(0, Math.max(session.lastSpeech, cutoff - data.length), cutoff);
+      }
+    }
+    if (session.end - session.lastSpeech >= 3200) session.pause = session.end;
+    // Prefer a word gap over a hard cut when speech runs past the working window.
+    if (session.end - session.offset >= 8 * 16000 && level < session.lowestLevel) {
+      session.lowestLevel = level;
+      session.wordGap = session.end - Math.floor(data.length / 2);
+    }
+    if (!session.stopping && !session.pending && session.end - session.attempt >= 3840) {
+      session.attempt = session.end;
+      session.pending = decodePhrase(session, false)
+        .catch(() => { session.failures++; })
+        .finally(() => { session.pending = null; });
+    }
+  };
+  await context.resume();
+}
+
+function displaySpeech(session, words) {
+  const {target, original, position} = session;
+  if (!sameDraft(session) || target.value !== session.preview || !words) return;
+  const text = spacedText(session, words);
+  session.preview = original.slice(0, position) + text + original.slice(position);
+  target.value = session.preview;
+  const caret = position + text.length;
+  target.setSelectionRange(caret, caret);
+  if (position === original.length) target.scrollTop = target.scrollHeight;
+  if (target === writing) updateComparison();
+}
+
+// Keep Whisper's punctuation. Only supply missing sentence boundaries.
+function finishSentence(text) {
+  if (!text || /[.!?…]["”’)]*$/u.test(text)) return text;
+  const question = /^(?:(?:who|what|when|where|why|how)\s+(?:am|is|are|was|were|do|does|did|can|could|would|should|will|have|has)\b|(?:can|could|would|should|do|did|are|will)\s+(?:you|we|they|I)\b)/i;
+  const last = text.split(/[.!?]\s+/).pop();
+  return text.replace(/[,;:]?$/, question.test(last) ? '?' : '.');
+}
+
+function sealSentence(session, end) {
+  session.words = finishSentence(session.words);
+  session.prefix = session.words;
+  session.offset = end;
+  session.lowestLevel = Infinity;
+  session.wordGap = 0;
+  displaySpeech(session, session.words);
+}
+
+async function decodePhrase(session, final) {
+  const start = session.offset;
+  const length = session.end - start;
+  const quiet = session.end - session.lastSpeech;
+  if (session.lastSpeech <= start) {
+    session.offset = Math.max(start, session.end - 4800);
+    return;
+  }
+  if (!final && length < (session.profile ? 12800 : 6400)) return;
+  // Seal phrases at pauses. Keep one short working window even during continuous speech.
+  let end = session.end;
+  const seal = !final && quiet >= 12000;
+  if (!final && length > 11 * 16000) {
+    end = session.pause > start + 6 * 16000 ? session.pause : session.wordGap || start + 10 * 16000;
+  }
+  if (end === session.end && session.decoded >= session.lastSpeech && session.words && session.decoded > start) {
+    if (seal) sealSentence(session, end);
+    return;
+  }
+  const pcm = session.samples.subarray(start, end);
+  const response = await fetch('/preview', {
+    method:'POST', body:pcm, headers:voiceHeaders(session),
+    signal:session.previewRequest.signal
+  });
+  if (!response.ok) throw Error('Speech engine unavailable');
+  const result = await response.json();
+  if (session !== activeSession || !voice.open) return;
+  // A clipped syllable can cause a decoder loop. Wait for more audio
+  // instead of displaying an impossible number of words or editing repeats.
+  if (result.clean.split(/\s+/).length > 4 + pcm.length / 2000) {
+    if (final) throw Error('Retry with the full recording');
+    return;
+  }
+  session.failures = 0;
+  session.decoded = end;
+  if (!result.clean && session.profile && session.words !== session.prefix) {
+    session.words = session.prefix;
+    if (!session.words) {
+      restoreDraft(session);
+      session.preview = session.original;
+    }
+  }
+  let phrase = result.clean;
+  if (/[.!?]$/.test(session.prefix)) phrase = phrase.replace(/^[a-z]/, c => c.toUpperCase());
+  session.words = [session.prefix, phrase].filter(Boolean).join(' ');
+  if (seal) return sealSentence(session, end);
+  if (end < start + length) {
+    session.prefix = session.words;
+    session.offset = end;
+    session.lowestLevel = Infinity;
+    session.wordGap = 0;
+  }
+  displaySpeech(session, session.words);
+}
+
+function release(session) {
+  session.node?.disconnect();
+  if (session.context && session.context.state !== 'closed') session.context.close();
+  clearInterval(session.timer);
+  session.stream?.getTracks().forEach(track => track.stop());
+}
+
+function sameDraft(session) {
+  return session.target === paste || (session.key === key && session.index === state.index);
+}
+
+function restoreDraft(session) {
+  if (!sameDraft(session) || session.target.value !== session.preview) return;
+  session.target.value = session.original;
+  session.target.setSelectionRange(session.position, session.position);
+  session.target.scrollTop = session.scroll;
+  if (session.target === writing) updateComparison();
+}
+
+function spacedText(session, text) {
+  const {original, position} = session;
+  if (position && /\S/.test(original[position-1]) && !/^[.,!?;:]/.test(text)) text = ' ' + text;
+  if (position < original.length && !/[\s.,!?;:]/.test(original[position])) text += ' ';
+  return text;
+}
+
+
+function cancelVoice() {
+  if (!activeSession) return;
+  const session = activeSession;
+  activeSession = null;
+  session.request?.abort();
+  session.previewRequest?.abort();
+  restoreDraft(session);
+  release(session);
+  session.audio = null;
+}
+
+$('voiceCancel').onclick = () => voice.close();
+voice.addEventListener('close', () => { if (!voice.open) cancelVoice(); });
+window.addEventListener('pagehide', () => voice.close());
+
+function voiceStatus(message, action = '') {
+  $('voiceStatus').textContent = message;
+  $('voiceAction').hidden = !action;
+  const recording = action === 'Stop';
+  voice.classList.toggle('recording', recording);
+  $('waveform').hidden = !recording;
+  $('voiceAction').textContent = recording ? '' : action;
+  $('voiceAction').setAttribute('aria-label', action);
+  $('voiceAction').title = action;
+}
+
+async function processVoice(session) {
+  session.request = new AbortController();
+  voiceStatus('Transcribing locally…');
+  try {
+    const response = await fetch('/transcribe', {
+      method: 'POST', body: session.audio, headers:voiceHeaders(session), signal: session.request.signal
+    });
+    const result = await response.json();
+    if (session !== activeSession || !voice.open) return;
+    if (!response.ok) {
+      voiceStatus(result.error || 'Transcription failed.', 'Retry');
+      return;
+    }
+    session.audio = null;
+    if (!result.raw) {
+      voiceStatus('No speech detected. Close and try again.');
+      return;
+    }
+    if (!result.clean.trim()) return voiceStatus('Only fillers detected. Try again.');
+    insertVoice(session, result.clean.trim());
+  } catch (error) {
+    if (session === activeSession) voiceStatus('Could not reach Liquidify. Start the local server and retry.', 'Retry');
+  }
+}
+
+async function dictate(target) {
+  let health;
+  if (activeSession || voice.open) return;
+  try {
+    health=await fetch('/health').then(response=>response.json());
+    if(!health.dictation) {
+      voiceStatus('Run setup.py from the Liquidify folder to enable local dictation.');
+      $('transcript').hidden=true;
+      voice.showModal();
+      return;
+    }
+  } catch {
+    voiceStatus('Start the Liquidify server, then try again.');
+    $('transcript').hidden=true;
+    if(!voice.open)voice.showModal();
+    return;
+  }
+  if(activeSession || voice.open || !target.isConnected || !target.getClientRects().length)return;
+  const profile = localStorage.getItem(profileKey);
+  if (profile && !(await fetch('/health').then(r => r.json()).catch(() => ({}))).voiceMatch) {
+    voiceStatus('Voice matching unavailable. Check your local models or remove the profile in Tools.');
+    voice.showModal();
+    return;
+  }
+  if (voice.open || activeSession) return;
+  const session = {profile, target, position: target.selectionEnd, original: target.value, key, index: state?.index};
+  Object.assign(session, {
+    scroll:target.scrollTop, preview:target.value, prefix:'', words:'',
+    offset:0, end:0, lowestLevel:Infinity, wordGap:0, lastSpeech:0, pause:0, attempt:0, decoded:0, failures:0,
+    samples:new Int16Array(305 * 16000), previewRequest:new AbortController()
+  });
+  activeSession = session;
+  $('transcript').hidden = true;
+  $('transcript').value = '';
+  $('voiceAction').disabled = false;
+  voiceStatus('Waiting for microphone access…');
+  voice.showModal();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:microphoneOptions});
+    session.stream = stream;
+    if (session !== activeSession || !voice.open) return release(session);
+    const recorder = new MediaRecorder(stream, {mimeType:'audio/webm;codecs=opus'});
+    session.recorder = recorder;
+    const chunks = [];
+    recorder.ondataavailable = event => {
+      if (!event.data.size || session !== activeSession) return;
+      chunks.push(event.data);
+    };
+    recorder.onstop = async () => {
+      session.stopping = true;
+      clearInterval(session.timer);
+      if (session.node && !session.flushed) {
+        await new Promise(resolve => {
+          session.resolveFlush = resolve;
+          session.node.port.postMessage('flush');
+          setTimeout(resolve, 120);
+        });
+      }
+      release(session);
+      if (session !== activeSession || !voice.open) return;
+      try {
+        await session.pending;
+        if (session !== activeSession || !voice.open) return;
+        if (session.end && !session.lastSpeech) return voiceStatus('No speech detected. Close and try again.');
+        if (!session.end || session.failures > 1) throw Error('Use backup recording');
+        await decodePhrase(session, true);
+        if (session !== activeSession || !voice.open) return;
+        if (session.words) return insertVoice(session, session.words);
+
+        return voiceStatus('No speech detected. Close and try again.');
+      } catch {
+        if (session !== activeSession || !voice.open) return;
+        try {
+          const context = new OfflineAudioContext(1, 1, 16000);
+          const backup = new Blob(chunks, {type:'audio/webm'});
+          const buffer = await context.decodeAudioData(await backup.arrayBuffer());
+          if (session !== activeSession || !voice.open) return;
+          const samples = Int16Array.from(buffer.getChannelData(0), x => Math.round(Math.max(-1, Math.min(1, x)) * 32767));
+          const isSpeech = speechGate();
+          let last = 0;
+          for (let i = 0; i < samples.length; i += 640) {
+            const frame = samples.subarray(i, i + 640);
+            const power = frame.reduce((sum, x) => sum + x * x, 0);
+            if (isSpeech(frame, Math.sqrt(power / frame.length) / 32768)) {
+              samples.fill(0, last, Math.max(last, i - 4800));
+              last = i + frame.length;
+            }
+          }
+          if (!last) return voiceStatus('No speech detected. Close and try again.');
+          session.audio = new Blob([samples.subarray(0, last)], {type:'audio/pcm'});
+        } catch {
+          return voiceStatus('Could not check microphone audio. Close and try again.');
+        }
+        processVoice(session);
+      }
+    };
+    bars.forEach(bar => bar.style.height = '');
+    recorder.start(1000);
+    captureVoice(session).catch(() => { session.failures = 2; });
+    const started = performance.now();
+    voiceStatus('Recording · 0:00 / 5:00', 'Stop');
+    $('voiceAction').focus();
+    session.timer = setInterval(() => {
+      const seconds = Math.floor((performance.now() - started) / 1000);
+      if (seconds >= 300) return stopVoice(session);
+      $('voiceStatus').textContent = 'Recording · ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') + ' / 5:00';
+    }, 500);
+  } catch (error) {
+    release(session);
+    if (session === activeSession) voiceStatus(error.name === 'NotAllowedError'
+      ? 'Allow microphone access in Chrome and your system settings, then try again.'
+      : 'Microphone unavailable. Check your input device and reopen in Google Chrome.');
+  }
+}
+
+function stopVoice(session) {
+  clearInterval(session.timer);
+  session.stopping = true;
+  voiceStatus('Finishing…');
+  if (session.recorder.state === 'recording') session.recorder.stop();
+}
+
+$('voiceAction').onclick = () => {
+  if(!activeSession)return;
+  if (activeSession.audio) return processVoice(activeSession);
+  stopVoice(activeSession);
+};
+
+function insertVoice(session, text) {
+  const {target, position, original} = session;
+  restoreDraft(session);
+  if (target.value !== original || !sameDraft(session)) {
+    $('transcript').hidden = false;
+    $('transcript').value = text;
+    return voiceStatus('The draft changed. Copy this transcript before closing.');
+  }
+
+  const before = original.slice(0, position).trimEnd();
+  const after = original.slice(position).trimStart();
+  if (!before || /[.!?]$/.test(before)) text = text.replace(/^[a-z]/, c => c.toUpperCase());
+  if (!after) text = finishSentence(text);
+  else if (/^[.,!?;:]/.test(after)) text = text.replace(/[.,!?;:]+$/, '');
+  text = spacedText(session, text);
+  activeSession = null;
+  voice.close();
+  target.focus();
+  target.setSelectionRange(position, position);
+  // Chrome keeps this insertion in the textarea’s native Command-Z history.
+  if (!document.execCommand('insertText', false, text) && target.value === original) {
+    target.setRangeText(text, position, position, 'end');
+    target.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+};
+
+for (const button of document.querySelectorAll('[data-dictate]')) {
+  if (!localVoice) {
+    button.title='Open the local dictation app';button.lastChild.textContent='Dictate ↗';
+    button.onclick = () => {
+      if(confirm('Dictation runs in the local app. Start Liquidify first. The app has its own library, so download progress to transfer an existing draft. Open it now?'))window.open(appURL,'_blank','noopener');
+    };
+  } else {
+    button.setAttribute('aria-keyshortcuts', 'Control+Shift+Space');
+    button.title = 'Start or stop dictation (Control + Shift + Space)';
+    const shortcut = document.createElement('kbd');
+    shortcut.textContent = '⌃⇧Space';
+    button.append(shortcut);
+    button.onclick = () => dictate($(button.dataset.dictate));
+  }
+}
+document.addEventListener('keydown', event => {
+  if (event.code !== 'Space' || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return;
+  if (!localVoice || $('tools').open || $('finished').open) return;
+  if (voice.open && !activeSession){voice.close();return}
+  if (!voice.open && (document.querySelector('dialog[open]:not(#create)') || (!$('create').open && $('workspace').hidden))) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (voice.open) {
+    if (activeSession?.recorder?.state === 'recording') stopVoice(activeSession);
+    else if (!activeSession?.recorder) voice.close();
+    return;
+  }
+  if (!activeSession) dictate($('create').open ? paste : writing);
+});
+{
+ const pool=$('pool'),c=pool.getContext('2d'),card=document.querySelector('.feature');
+ c.scale(2,2);
+ let waves=[],frame=0,last=-500;
+ // Keep the still surface cached between pointer movements.
+ const surface=document.createElement('canvas');
+ surface.width=pool.width;surface.height=pool.height;
+ const base=surface.getContext('2d');
+ base.scale(2,2);
+ function ellipse(ctx,x,y,rx,ry,stroke,width,start=0,stop=2*Math.PI){
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,start,stop);
+   ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.lineCap='round';ctx.stroke()
+ }
+ function ring(ctx,x,y,r,alpha,width,phase){
+   const ry=r*.219;
+   ctx.save();ctx.globalAlpha=alpha;
+   const shade=ctx.createLinearGradient(x-r,y,x+r,y);
+   for(const [at,color] of [[0,'#337bcd'],[.17,'#62c4ff'],[.32+phase,'#daf8ff'],[.47,'#60c4ff'],[.68,'#2780f9'],[.84+phase,'#9ce6ff'],[1,'#498ef0']])shade.addColorStop(at,color);
+   ellipse(ctx,x,y+1,r,ry,'#061a386b',width*2.9);
+   ellipse(ctx,x,y,r,ry,shade,width);
+   if(r>23){
+    ellipse(ctx,x,y+.8,r+width*1.3,ry+width*.78,'#3e8cf754',width*.56,.22,2.96);
+    ellipse(ctx,x,y-.3,r,ry,'#efffffed',width*.43,1.83+phase,2.25+phase);
+    ellipse(ctx,x,y,r,ry,'#d1faffcf',width*.48,5.27-phase,5.63-phase);
+    ellipse(ctx,x,y,r*.966,ry*.89,'#76bfff6b',.7,2.48,4.41);
+   }
+   ctx.restore()
+ }
+ function light(x,y,w,h,color){
+   base.save();base.translate(x,y);base.scale(w,h);
+   const g=base.createRadialGradient(0,0,0,0,0,1);
+   g.addColorStop(0,color);g.addColorStop(1,'#329aff00');base.fillStyle=g;
+   base.fillRect(-1,-1,2,2);base.restore()
+ }
+ light(330,87,261,70,'#2189ff68');
+ light(330,87,39,57,'#7bdcff7d');
+ for(const [r,a,w,p] of [[240,.13,1.1,.08],[202,.22,1.5,-.04],[178,.12,.9,0],[151,.38,2.1,.03],[111,.61,2.8,-.06],[95,.28,1,.02],[70,.86,3,.06],[40,.78,1.8,-.04]]){
+   ring(base,330,86,r,a,w,p)
+ }
+ light(330,86,30,5,'#baf6ff');
+ light(292,100,26,4,'#80dfff88');
+ light(388,67,28,4,'#9bdfff66');
+ function draw(t){
+   c.clearRect(0,0,620,190);c.drawImage(surface,0,0,620,190);
+   waves=waves.filter(w=>t-w.t<1540);
+   for(const w of waves){
+     const p=Math.max(0,(t-w.t)/1540),r=10+175*(1-(1-p)**2);
+     ring(c,w.x,w.y,r,.88*(1-p)**1.6,2.5-1.5*p,.03);
+     if(r>42)ring(c,w.x,w.y,r-30,.5*(1-p)**1.5,1.2,-.04)
+   }
+   frame=waves.length?requestAnimationFrame(draw):0
+ }
+ function touch(e){
+   const t=performance.now(),rect=pool.getBoundingClientRect();
+   if(t-last<185||!motion()||!rect.width)return;
+   const x=(e.clientX-rect.left)*620/rect.width;
+   if(x<110||x>610)return;
+   waves.push({x,y:Math.max(68,Math.min(154,(e.clientY-rect.top)*190/rect.height)),t});
+   last=t;if(!frame)frame=requestAnimationFrame(draw)
+ }
+ draw(0);
+ card.addEventListener('pointermove',touch);card.addEventListener('pointerenter',touch)
+}
+</script></body></html>
